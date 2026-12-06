@@ -2,7 +2,8 @@
 <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;700&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <style>
-:root{--bg:#1b1233;--g:#f5c542;--l:#e8d9b5;--d:#8b5fbf}
+:root{--bg:#1b1233;--g:#f5c542;--l:#ececec;--d:#4a4a4a}
+body[data-th=p]{--l:#e8d9b5;--d:#8b5fbf}body[data-th=w]{--l:#f0d9b5;--d:#b58863}body[data-th=g]{--l:#eeeed2;--d:#769656}
 *{box-sizing:border-box;margin:0;font-family:Vazirmatn,Tahoma,sans-serif}
 body{background:radial-gradient(circle at 50% 0,#3a2670,var(--bg));color:#fff;min-height:100vh;display:flex;justify-content:center;padding:env(safe-area-inset-top) 12px env(safe-area-inset-bottom)}
 .s{display:none;width:100%;max-width:460px;flex-direction:column;gap:12px;padding:20px 0;align-items:center}.s.on{display:flex}
@@ -14,13 +15,14 @@ button.o{background:#fff2;color:#fff;box-shadow:none}
 .row{display:flex;gap:8px;width:100%}.row button{flex:1}
 .card{background:#fff1;border-radius:14px;padding:12px;width:100%;display:flex;justify-content:space-between;align-items:center;gap:6px}
 .card button{width:auto;padding:7px 10px;font-size:.8rem}
-#bd{display:grid;grid-template-columns:repeat(8,1fr);width:min(96vw,440px);aspect-ratio:1;direction:ltr;border:4px solid var(--g);border-radius:8px;overflow:hidden}
-.q{display:flex;align-items:center;justify-content:center;font-size:min(9vw,40px);position:relative}
+#gm{max-width:none;padding:6px 0;gap:6px}#gm .card{padding:5px 12px;font-size:.9rem}#gm button{padding:8px;font-size:.85rem;box-shadow:none}#tn{font-size:.9rem}
+#bd{display:grid;grid-template-columns:repeat(8,1fr);width:min(100%,calc(100dvh - 120px));direction:ltr;border:3px solid var(--g);border-radius:6px;overflow:hidden;container-type:inline-size}
+.q{display:flex;align-items:center;justify-content:center;font-size:10cqw;line-height:1;aspect-ratio:1;min-width:0;position:relative}
 .l{background:var(--l)}.d{background:var(--d)}
 .sel{outline:4px solid #4f8;outline-offset:-4px}
 .mv::after{content:"";width:30%;height:30%;border-radius:50%;background:#0a06;position:absolute}
 .lm{box-shadow:inset 0 0 0 100px #f5c54266}.ht{box-shadow:inset 0 0 0 100px #3f88}
-.w{color:#fff;text-shadow:0 0 3px #000,0 0 3px #000}.b{color:#111;text-shadow:0 0 2px #fff8}
+.w{color:#fff;text-shadow:0 0 2px #000,0 0 3px #000,0 0 3px #000}.b{color:#000;text-shadow:0 0 2px #fff,0 0 4px #fff9}
 #ov{position:fixed;inset:0;background:#000b;display:none;flex-direction:column;gap:14px;align-items:center;justify-content:center;font-size:2rem}
 #ov button{width:200px}
 #ts{position:fixed;bottom:24px;background:#000d;padding:10px 18px;border-radius:20px;display:none;z-index:9}
@@ -46,7 +48,7 @@ button.o{background:#fff2;color:#fff;box-shadow:none}
 
 <div class="s" id="st"><h1>امتیازات</h1><div class="card"><span>🪙 سکه</span><b id="s1"></b></div><div class="card"><span>🏆 برد</span><b id="s2"></b></div><div class="card"><span>🎮 بازی</span><b id="s3"></b></div><button class="o" onclick="show('mn')">بازگشت</button></div>
 
-<div class="s" id="se"><h1>تنظیمات</h1><input id="cd" placeholder="Code"><button onclick="code()">اعمال کد</button>
+<div class="s" id="se"><h1>تنظیمات</h1><div class="row"><button class="o" onclick="th('c')">کلاسیک</button><button class="o" onclick="th('p')">بنفش</button><button class="o" onclick="th('w')">چوبی</button><button class="o" onclick="th('g')">سبز</button></div><input id="cd" placeholder="Code"><button onclick="code()">اعمال کد</button>
 <button class="o" onclick="sb.auth.signOut().then(()=>show('lg'))">خروج از حساب</button><button class="o" onclick="show('mn')">بازگشت</button></div>
 
 <div class="s" id="ad"><h1>پنل ادمین</h1><button id="ca" onclick="ca()"></button><div id="au" style="width:100%;display:flex;flex-direction:column;gap:8px"></div><button class="o" onclick="show('mn')">بازگشت</button></div>
@@ -171,5 +173,6 @@ $('ca').textContent='چیت برای همه: '+(CA?'روشن':'خاموش');
 $('au').innerHTML=u.map(x=>`<div class="card"><span>${esc(x.name)}${x.is_admin?' 👑':''}</span><span><button class="o" onclick="tg('${x.id}','cheats',${!x.cheats})">چیت ${x.cheats?'✅':'❌'}</button> <button class="o" onclick="tg('${x.id}','banned',${!x.banned})">${x.banned?'رفع بن':'بن'}</button></span></div>`).join('')}
 async function tg(id,k,v){await sb.from('profiles').update({[k]:v}).eq('id',id);adm()}
 async function ca(){CA=!CA;await sb.from('settings').update({v:CA?'1':'0'}).eq('k','cheats_all');adm()}
+function th(t){document.body.dataset.th=t;localStorage.th=t}th(localStorage.th||'c');
 boot();
 </script></body></html>
