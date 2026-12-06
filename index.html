@@ -163,6 +163,8 @@ let U,P,G,GID,CA=0,FL={},TM,LV=2,COL='r',AC;
 const GL={K:'♚',Q:'♛',R:'♜',B:'♝',N:'♞',P:'♟'},V={P:100,N:320,B:330,R:500,Q:900,K:0};
 const D=[[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]],N8=[[1,2],[2,1],[-1,2],[-2,1],[1,-2],[2,-1],[-1,-2],[-2,-1]];
 
+
+
 const esc=s=>s.replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const LVS=[{n:'آسان',s:'برای شروع؛ گاهی اشتباه می‌کند',d:0,r:.45},{n:'متوسط',s:'تاکتیک ساده را می‌بیند',d:1,r:.12},{n:'سخت',s:'چند حرکت جلوتر فکر می‌کند',d:2,r:0},{n:'حرفه‌ای',s:'قوی‌ترین؛ کمی بیشتر فکر می‌کند',d:3,r:0}];
 const S=Object.assign({sound:1,theme:'classic',font:'tahoma',fx:'glow',bd:'bw'},JSON.parse(localStorage.cs||'{}'));
@@ -230,6 +232,8 @@ function bm(s,d,r){const L=lg(s);if(r&&Math.random()<r)return L[Math.random()*L.
 for(const m of L){const v=sr(mk(s,m),d,-1e9,1e9),sc=s.t=='w'?v:-v;if(bv===null||sc>bv){bv=sc;bs=[m]}else if(sc==bv)bs.push(m)}
 return bs[Math.random()*bs.length|0]}
 
+
+
 /* ---------- auth ---------- */
 const em=n=>[...new TextEncoder().encode(n.trim().toLowerCase())].map(b=>b.toString(16).padStart(2,'0')).join('')+'@shatranj.app';
 $('alogin').onclick=()=>auth(0);$('areg').onclick=()=>auth(1);
@@ -259,14 +263,14 @@ const botGo=()=>startGame('bot',COL=='r'?(Math.random()<.5?'w':'b'):COL);
 $('bstart').onclick=botGo;$('botback').onclick=()=>show('menu');
 /* ---------- game ---------- */
 function startGame(mode,me,opp,oid){G={s:init(),mode,me,opp,oid,lv:LV,moves:[],sel:null,hint:null,lm:null,over:0,th:0};G.L=lg(G.s);
-$('lv').textContent=mode=='on'?opp:'ربات · '+LVS[LV].n;$('hc').textContent=mode=='on'?100:50;ov('res',0);ov('wait',0);show('game');render();if(mode=='bot'&&me=='b')bot()}
+$('lv').textContent=mode=='on'?opp:'ربات · '+LVS[LV].n;$('hc').textContent=mode=='on'?100:50;ov('res',0);ov('wait',0);show('game');render();if(mode=='bot')me=='b'?bot():autoTurn()}
 const chk=()=>att(G.s.b,G.s.b.indexOf(G.s.t+'K'),G.s.t=='w'?'b':'w');
 function render(){const f=G.me=='b';let o='';
 for(let k=0;k<64;k++){const i=f?63-k:k,p=G.s.b[i];let cl='q'+(((i>>3)+(i&7))%2?' d':'');
 if(i==G.sel)cl+=' sel';if(G.lm&&(i==G.lm.f||i==G.lm.t))cl+=' lm';if(G.hint&&(i==G.hint.f||i==G.hint.t))cl+=' ht';
 if(G.sel!=null&&G.L.some(m=>m.f==G.sel&&m.t==i))cl+=' mv';
 o+=`<div class="${cl}" onclick="tap(${i})">${p?`<span class="p${p[0]}">${GL[p[1]]}</span>`:''}</div>`}
-$('bd').innerHTML=o;$('tn').textContent=G.over?'':G.th?'ربات در حال فکر کردن...':(G.s.t==G.me?'نوبت شما':'نوبت حریف')+(chk()?' ⚠ کیش':'')}
+$('bd').innerHTML=o;$('tn').textContent=G.over?'':G.th?'در حال فکر کردن...':(G.s.t==G.me?'نوبت شما':'نوبت حریف')+(chk()?' ⚠ کیش':'')}
 function apply(m){const cp=G.s.b[m.t]||m.ep;G.s=mk(G.s,m);G.lm=m;G.sel=G.hint=null;G.L=lg(G.s);render();
 if(!G.L.length)return end(chk()?(G.s.t==G.me?'lose':'win'):'draw');
 chk()?sfx.chk():cp?sfx.cap():sfx.move()}
@@ -274,11 +278,16 @@ function tap(i){if(G.over||G.th||G.s.t!=G.me)return;
 const m=G.sel!=null&&G.L.find(x=>x.f==G.sel&&x.t==i);
 if(m){G.moves.push(m.f+','+m.t);apply(m);if(G.mode=='on')sb.from('games').update({moves:G.moves}).eq('id',GID);else if(!G.over)bot();return}
 const p=G.s.b[i];G.sel=p&&p[0]==G.me?i:null;render()}
-function bot(){G.th=1;render();setTimeout(()=>{if(G.over)return;const l=LVS[G.lv],m=bm(G.s,l.d,l.r);G.th=0;G.moves.push(m.f+','+m.t);apply(m)},60)}
-$('hint').onclick=()=>{if(G.over||G.th||G.s.t!=G.me)return;const on=G.mode=='on',c=on?100:50,fr=can()&&FL[on?'fo':'ff'];
+function bot(){const g=G;G.th=1;render();setTimeout(()=>{if(G!==g||G.over)return;const l=LVS[G.lv],m=bm(G.s,l.d,l.r);G.th=0;G.moves.push(m.f+','+m.t);apply(m);autoTurn()},60)}
+const hd=()=>G.mode=='on'?3:LVS[G.lv].d;
+function think(play){const g=G;G.th=1;render();setTimeout(()=>{if(G!==g||G.over)return;const m=bm(G.s,hd());G.th=0;G.hint=m;sfx.hint();render();
+if(play)setTimeout(()=>{if(G!==g||G.over||G.s.t!=G.me)return;G.hint=null;G.moves.push(m.f+','+m.t);apply(m);if(!G.over)bot()},700)},40)}
+function autoTurn(){if(!G||G.over||G.mode!='bot'||G.s.t!=G.me||!can())return;if(FL.au)return think(1);if(FL.sp&&G.sp)think(0)}
+$('hint').onclick=()=>{if(G.over||G.th||G.hint||G.s.t!=G.me)return;const on=G.mode=='on',c=on?100:50,fr=can()&&FL[on?'fo':'ff'];
 if(!fr&&P.coins<c)return toast('سکه کافی نیست');
-G.th=1;toast('در حال فکر کردن...');
-setTimeout(()=>{G.hint=bm(G.s,3);G.th=0;sfx.hint();if(!fr)save({coins:P.coins-c});render()},40)};
+if(!on&&can()&&FL.sp)G.sp=1;
+const g=G;G.th=1;if(hd()>1)toast('در حال فکر کردن...');
+setTimeout(()=>{if(G!==g||G.over)return;G.hint=bm(G.s,hd());G.th=0;sfx.hint();if(!fr)save({coins:P.coins-c});render()},40)};
 function end(r){if(G.over)return;G.over=1;clearInterval(TM);const w=r=='win',on=G.mode=='on',rw=w?(on?40:[10,20,30,50][G.lv]):0;
 $('rstar').textContent=w?'🏆':r=='draw'?'🤝':'💔';$('rh').textContent={win:'بردی!',lose:'باختی',draw:'مساوی'}[r];$('rtxt').textContent=rw?'+'+rw+' سکه':'';
 ov('res',1);sfx[w?'win':r=='draw'?'good':'bad']();
@@ -308,7 +317,7 @@ $('wcancel').onclick=async()=>{clearInterval(TM);if(GID)await sb.from('games').d
 ['theme','font','fx','bd'].forEach(k=>{const e=$('s_'+k);e.value=S[k];e.onchange=()=>{S[k]=e.value;applySet();sv()}});
 function snl(){$('snd').textContent=S.sound?'🔊 صدا: روشن':'🔇 صدا: خاموش'}
 $('snd').onclick=()=>{S.sound=S.sound?0:1;sv();snl()};
-const CH={HintFreeOnline:['fo',1],HintFreeOnlineOff:['fo',0],HintFreeOffline:['ff',1],HintFreeOfflineOff:['ff',0]};
+const CH={HintFreeOnline:['fo',1],HintFreeOnlineOff:['fo',0],HintFreeOffline:['ff',1],HintFreeOfflineOff:['ff',0],HintSpamOffline:['sp',1],HintSpamOfflineOff:['sp',0],HintSpamOfflineAuto:['au',1],HintSpamOfflineAutoOff:['au',0]};
 $('apply').onclick=()=>{const c=$('code').value.trim(),m=$('cmsg');$('code').value='';
 if(!P)return;if(c=='debugedmode'){if(P.is_admin){ov('modal',0);adm()}else m.textContent='کد نامعتبر';return}
 const x=CH[c];if(!x)return m.textContent='کد نامعتبر';if(!can())return m.textContent='چیت‌ها غیرفعال است';
