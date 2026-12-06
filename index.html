@@ -159,7 +159,7 @@ body[data-fx=glow] .q.lm span{animation:pop .35s ease both}
 <script>
 const SB_URL='https://nlvodzyhkyyrmcoqqwrh.supabase.co',SB_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im5sdm9kenloa3l5cm1jb3Fxd3JoIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY1MzYwOTQsImV4cCI6MjExMjExMjA5NH0.xVw45lnWrnuRIMn6rdhM8GmdseLp3nb95l6Mcmv9rJM';
 const sb=supabase.createClient(SB_URL,SB_KEY),$=i=>document.getElementById(i);
-let U,P,G,GID,CA=0,FL={},TM,LV=2,COL='r',AC;
+let U,P,G,GID,CA=0,FL={},TM,LV=2,COL='r',AC,TICKING=0,SYNC_WARNED=0;
 const GL={K:'♚',Q:'♛',R:'♜',B:'♝',N:'♞',P:'♟'},V={P:100,N:320,B:330,R:500,Q:900,K:0};
 const D=[[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]],N8=[[1,2],[2,1],[-1,2],[-2,1],[1,-2],[2,-1],[-1,-2],[-2,-1]];
 
@@ -276,7 +276,7 @@ if(!G.L.length)return end(chk()?(G.s.t==G.me?'lose':'win'):'draw');
 chk()?sfx.chk():cp?sfx.cap():sfx.move()}
 function tap(i){if(G.over||G.th||G.s.t!=G.me)return;
 const m=G.sel!=null&&G.L.find(x=>x.f==G.sel&&x.t==i);
-if(m){G.moves.push(m.f+','+m.t);apply(m);if(G.mode=='on')sb.from('games').update({moves:G.moves}).eq('id',GID);else if(!G.over)bot();return}
+if(m){G.moves.push(m.f+','+m.t);apply(m);if(G.mode=='on')sb.from('games').update({moves:G.moves}).eq('id',GID).then(({error})=>{if(error){console.error('Online move sync failed:',error);toast('حرکت ذخیره نشد؛ اتصال یا دسترسی بازی را بررسی کن')}});else if(!G.over)bot();return}
 const p=G.s.b[i];G.sel=p&&p[0]==G.me?i:null;render()}
 function bot(){const g=G;G.th=1;render();setTimeout(()=>{if(G!==g||G.over)return;const l=LVS[G.lv],m=bm(G.s,l.d,l.r);G.th=0;G.moves.push(m.f+','+m.t);apply(m);autoTurn()},60)}
 const hd=()=>G.mode=='on'?3:LVS[G.lv].d;
@@ -307,11 +307,11 @@ const{data:n}=await sb.from('games').insert({p1:U.id,p1n:P.name}).select().singl
 TM=setInterval(tick,1500)}
 function begin(g){clearInterval(TM);const me=g.white==U.id?'w':'b',mine=g.p1==U.id;
 startGame('on',me,mine?g.p2n:g.p1n,mine?g.p2:g.p1);TM=setInterval(tick,1500)}
-async function tick(){if(!GID)return;const{data:g}=await sb.from('games').select('*').eq('id',GID).single();if(!g)return;
+async function tick(){if(!GID||TICKING)return;TICKING=1;try{const{data:g,error}=await sb.from('games').select('*').eq('id',GID).single();if(error){if(!SYNC_WARNED){console.error('Online game poll failed:',error);toast('اتصال بازی ناپایدار است؛ در حال تلاش مجدد…');SYNC_WARNED=1}return}SYNC_WARNED=0;if(!g)return;
 if(!G){if(g.status=='playing')begin(g);return}
-const mv=g.moves||[];
-while(G.moves.length<mv.length&&!G.over){const[f,t]=mv[G.moves.length].split(',').map(Number),m=G.L.find(x=>x.f==f&&x.t==t);if(!m)break;G.moves.push(mv[G.moves.length]);apply(m)}
-if(g.status=='done'&&!G.over)end(g.result==U.id?'win':g.result=='draw'?'draw':'lose')}
+const mv=Array.isArray(g.moves)?g.moves:[];
+while(G.moves.length<mv.length&&!G.over){const[f,t]=String(mv[G.moves.length]).split(',').map(Number),m=G.L.find(x=>x.f==f&&x.t==t);if(!m){console.error('Invalid remote move at ply',G.moves.length,mv[G.moves.length]);break}G.moves.push(mv[G.moves.length]);apply(m)}
+if(g.status=='done'&&!G.over)end(g.result==U.id?'win':g.result=='draw'?'draw':'lose')}catch(error){if(!SYNC_WARNED){console.error('Online game poll failed:',error);toast('خطا در اتصال به بازی؛ در حال تلاش مجدد…');SYNC_WARNED=1}}finally{TICKING=0}}
 $('wcancel').onclick=async()=>{clearInterval(TM);if(GID)await sb.from('games').delete().eq('id',GID).eq('status','waiting');GID=0;ov('wait',0);show('menu')};
 /* ---------- settings, codes, admin ---------- */
 ['theme','font','fx','bd'].forEach(k=>{const e=$('s_'+k);e.value=S[k];e.onchange=()=>{S[k]=e.value;applySet();sv()}});
